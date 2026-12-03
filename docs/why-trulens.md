@@ -21,9 +21,11 @@ has shipped. Consider three questions about that same run:
 
 OTel can carry all three results. Its
 [`gen_ai.evaluation.result` event](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-events.md)
-defines a way to **report** a verdict; it doesn't define which order ID is
-correct, choose a rubric, or call a judge. In an OTel-only design, your code
-or your observability vendor supplies that logic. In a TruLens design, a
+(still in *Development* status) defines a way to **report** a verdict: a
+metric name plus a score value, label or explanation. It doesn't define which
+order ID is correct, choose a rubric, or call a judge. In an OTel-only design,
+your code or your observability vendor supplies that logic. In a TruLens
+design, a
 [metric definition](metric-definitions.md) binds recorded evidence to a
 built-in evaluator or your own callable. Neither approach can grade a tool
 argument you never recorded.
@@ -37,15 +39,15 @@ argument you never recorded.
 | **Enforce an exact business rule** | Bind a deterministic check to the same trace as other quality scores. | Use an assertion or validator for ID equality, schema conformance, or numeric bounds. Don't pay a judge for an exact comparison. |
 | **Find why RAG answers are poor** | Context relevance grades retrieval; groundedness checks support in the retrieved text; answer relevance checks the reply against the question. A good answer can hide noisy retrieval. | If you have labeled relevant documents and only care about ranking, start with precision/recall at *k*. |
 | **Evaluate a tool-using or planning agent** | Judge selection, invocation, tool quality, execution efficiency and consistency separately. Compare the plan with actions when an explicit plan exists. | For a workflow with a fixed, known sequence, assert the expected calls and arguments directly. |
-| **Evaluate a conversation or outcome** | Group turns to assess goal completion, role adherence, or satisfaction of individual requirements. This can catch failures no single turn reveals. | If success has an authoritative signal, such as a confirmed booking, check that signal first. |
+| **Evaluate a conversation or outcome** | Group turns by conversation to assess goal accuracy, role adherence, or satisfaction of individual requirements. This can catch failures no single turn reveals. | If success has an authoritative signal, such as a confirmed booking, check that signal first. |
 | **Compare versions before release** | Run the same tasks and evaluators against candidate and baseline; use the leaderboard to spot changes and individual records to explain them. | A small fixture set and CI tests suffice for deterministic regressions. |
 | **Monitor quality after release** | Evaluate recorded runs, look for recurring failure modes, and turn representative failures into regression cases. | If your backend already runs equivalent evaluations, reuse it rather than grading twice. |
-| **Block an unacceptable result at runtime** | Use [guardrails](component_guides/runtime_evaluation/guardrails.md) to act on selected checks before returning output. | Prefer deterministic validation for hard constraints. An asynchronous score cannot block an answer already sent. |
+| **Block an unacceptable result at runtime** | Use [guardrails](component_guides/runtime_evaluation/guardrails.md) to block an input or output, or filter retrieved contexts, when a metric crosses a threshold. A guardrail metric must return a plain score, not reasons. | Prefer deterministic validation for hard constraints. An asynchronous score cannot block an answer already sent. |
 | **Keep an existing observability or experiment platform** | Export telemetry via [OTLP](otel/index.md), or use supported [TruLens scorers in MLflow](component_guides/evaluation/mlflow.md). | To forward results you already compute, emit them from your existing pipeline. |
 
-**Export is not the same as evaluation.** In this repository the built-in OTLP
-mode replaces the TruLens database span exporter; it is not automatic
-dual-write. A dashboard or evaluator that reads spans from the TruLens
+**Export is not the same as evaluation.** TruLens's built-in OTLP mode
+(`TruSession(otel_exporter="otlp")`) replaces the TruLens database span
+exporter; it is not automatic dual-write. A dashboard or evaluator that reads spans from the TruLens
 database won't see those exported runs there. Decide where evaluation runs
 and where results live before changing exporters.
 
@@ -64,7 +66,7 @@ integration documents availability, not adoption by every customer.
 | [Arize Phoenix Evals](https://github.com/Arize-ai/phoenix) | Evaluator library in the Phoenix observability ecosystem. Useful for applying judges such as relevance or hallucination checks to trace or dataset examples. | [Azure Databricks' third-party scorer guide](https://learn.microsoft.com/en-us/azure/databricks/mlflow3/genai/eval-monitor/third-party-scorers/) documents Phoenix alongside other evaluator libraries. |
 | [MLflow GenAI](https://mlflow.org/docs/latest/genai/) | Experiment and evaluation platform with a scorer API. Consider it if MLflow is already the system of record for datasets, runs and comparisons. | [TruLens integration](component_guides/evaluation/mlflow.md): keep the experiment runner and bring in selected RAG or agent scorers. The tools need not be alternatives. |
 | [Microsoft Foundry evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) | Microsoft evaluation tooling. For Azure-based agents, compare its task adherence, tool selection and tool-input checks with the evidence your agent emits. | The [SDK guide](https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/develop/agent-evaluate-sdk) shows the required messages and tool definitions. Check the API generation and service requirements; the agent framework itself isn't the evaluator. |
-| [LangSmith](https://docs.langchain.com/langsmith/evaluation) | Platform and SDK for dataset experiments, trace review and online evaluations. Useful when production traces need to become regression cases shared across a team. | [LangChain customer stories](https://www.langchain.com/customers) include Numan's evaluation-first health coach using LangGraph and LangSmith. |
+| [LangSmith](https://docs.langchain.com/langsmith/evaluation) | Platform and SDK for dataset experiments, trace review and online evaluations. Useful when production traces need to become regression cases shared across a team. | [Numan's customer story](https://www.langchain.com/blog/how-numan-built-an-eval-first-ai-health-coach-with-langgraph-and-langsmith) describes an evaluation-first health coach built with LangGraph and LangSmith. |
 | [Braintrust](https://www.braintrust.dev/) | Evaluation platform and SDK for shared datasets, scorers and experiment comparisons. Consider it when product and engineering teams need a common review workflow. | [Notion's customer story](https://www.braintrust.dev/customers/notion) describes converting failures observed in traces into regression evaluations for Notion AI. |
 
 ## Strengths and weaknesses by tool
