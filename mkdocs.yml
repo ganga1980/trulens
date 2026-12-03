@@ -279,6 +279,7 @@ nav:
         # - Exporting Spans: component_guides/logging/exporting_spans.md
     - 🎯 Evaluation:
         - component_guides/evaluation/index.md
+        - Why TruLens?: why-trulens.md
         - Anatomy of a Metric: component_guides/evaluation/feedback_anatomy.md
         - Feedback Providers: component_guides/evaluation/feedback_providers.md
         - LLM Judge Alignment: component_guides/evaluation/llm_judge_alignment.md
